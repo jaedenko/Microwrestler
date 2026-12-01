@@ -580,12 +580,13 @@ async function init3d(){
   const gm=new T.MeshBasicMaterial({color:0xffb547,transparent:true,opacity:.2,depthWrite:false});
   for(const id in geos){const {g,rgb}=geos[id],m=new T.Mesh(g,new T.MeshStandardMaterial({color:new T.Color(...rgb),roughness:.55,metalness:.05}));
     m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;world.add(m);mesh[id]=m;
-    if(id[0]==='L'){const h=new T.Mesh(g,gm);h.renderOrder=2;ghost.add(h)}}
+    if(id[0]==='R'){const h=new T.Mesh(g,gm);h.renderOrder=2;ghost.add(h)}}
   // dohyo: sand disc + straw ring, top at the sole plane
   const floor=new T.Mesh(new T.CylinderGeometry(150,150,8,96).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0xD8B98A,roughness:.95}));
   floor.position.set(-18,0,G.soleZ-4);floor.receiveShadow=true;scene.add(floor);
   const ring=new T.Mesh(new T.TorusGeometry(150,4,12,128),new T.MeshStandardMaterial({color:0xA8782F,roughness:.8}));ring.position.set(-18,0,G.soleZ);scene.add(ring);
   scene.background=new T.Color(0x1C2B52);
+  // Left/Right are the robot's own sides. The robot faces the front camera (-Y), so its left leg is the one on the viewer's right (+X): the left servo data drives the mesh at +X.
   // forward kinematics: product of exponentials about the neutral-pose axes, same as fk() above
   const AX=[[0,0,1],[1,0,0],[1,0,0],[1,0,0],[0,1,0]].map(a=>new T.Vector3(...a));
   const oL=JNT.map(j=>j.o),oR=oL.map(o=>[-36.17-o[0],o[1],o[2]]); // right leg = mirror of the left about x = -18.085
@@ -596,7 +597,7 @@ async function init3d(){
     document.querySelectorAll('.views [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
   function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();gl.dirty=true}
   gl={dirty:true,
-    update(){const a=legAng('L'),c=legAng('R'),sig=a.join()+'|'+c.join()+'|'+pose.shift;if(sig===gl.sig)return;gl.sig=sig;chain('L',oL,a);chain('R',oR,[-c[0],c[1],c[2],c[3],-c[4]]);world.position.z=pose.shift;gl.dirty=true}};
+    update(){const a=legAng('L'),c=legAng('R'),sig=a.join()+'|'+c.join()+'|'+pose.shift;if(sig===gl.sig)return;gl.sig=sig;chain('R',oR,[-a[0],a[1],a[2],a[3],-a[4]]);chain('L',oL,c);world.position.z=pose.shift;gl.dirty=true}};
   ctl.addEventListener('change',()=>gl.dirty=true);
   document.querySelectorAll('.views [data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
   $('#vReset').onclick=()=>{$('#ghost').checked=true;ghost.visible=true;view('3d')};
