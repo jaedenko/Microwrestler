@@ -230,6 +230,8 @@ label.file:focus-within{outline:2px solid var(--pri);outline-offset:2px}
       <input id="dz" type="range" min="0" max="15" step="0.5" value="0" aria-label="Squat depth in millimetres">
       <div class="row mt"><button id="bStand">Reset pose</button><button id="bLoop">Squat loop</button><button id="bWalk">Walk</button></div>
       <div class="sl"><label for="spd">Speed <output id="spdv">1.00×</output></label><input id="spd" type="range" min="0.25" max="2" step="0.05" value="1"></div>
+      <div class="sl"><label for="stride">Step size <output id="stridev">25%</output></label><input id="stride" type="range" min="5" max="100" step="5" value="25"></div>
+      <div class="sl"><label for="lean">Lean back <output id="leanv">6°</output></label><input id="lean" type="range" min="0" max="20" step="1" value="6"></div>
       <p class="note" id="mmsg"></p>
       <p class="note" id="dzmax"></p>
       <p class="note" id="walkNote"></p>
@@ -237,7 +239,6 @@ label.file:focus-within{outline:2px solid var(--pri);outline-offset:2px}
         <summary>More options</summary>
         <div class="row" role="group" aria-label="Which way the knee points"><span class="note" style="margin:0">Knee points</span><button data-kn="fwd" class="btn-pri">Forward</button><button data-kn="back">Backward</button></div>
         <label class="mt" style="display:block">Squat loop depth <input id="amp" type="number" min="1" max="15" step="0.5" value="5"> mm</label>
-        <div class="sl"><label for="stride">Walk stride <output id="stridev">60%</output></label><input id="stride" type="range" min="10" max="100" step="5" value="60"></div>
         <div class="sl"><label for="lift">Walk foot lift <output id="liftv">50%</output></label><input id="lift" type="range" min="0" max="100" step="5" value="50"></div>
         <div class="sl"><label for="dpsr">Servo speed limit <output id="dpsv">120°/s</output></label><input id="dpsr" type="range" min="20" max="400" step="10" value="120"></div>
         <p class="note">Squat, walk and speed stay inside the min and max you calibrated. The speed limit caps how fast any servo may move.</p>
@@ -373,12 +374,12 @@ $('#bWalk').onclick=()=>{ if(routine&&routine.name==='walk'){stopRoutine();retur
   stopRoutine();stand();
   run('walk',t=>{const st=+$('#stride').value/100,lf=+$('#lift').value/100;
     for(const side of 'LR'){const [yi,hi,ki,ai,ri]=LEG[side];if(!sides().includes(side)){LEG[side].forEach(id=>tgt[id]=0);continue}const H=J(hi),K=J(ki),A=J(ai),ph=(t/WALK_T+(side==='R'?.5:0))%1,[hl,hh]=angLim(H,U(H)),[kl,kh]=angLim(K,U(K));
-      const fwd=Math.min(hl,0)*st,back=Math.max(hh,0)*st,hip=(fwd+back)/2+(back-fwd)/2*Math.cos(2*Math.PI*ph);
+      const lean=+$('#lean').value,fwd=Math.min(hl,0)*st,back=Math.max(hh,0)*st,hip=(fwd+back)/2+(back-fwd)/2*Math.cos(2*Math.PI*ph)-lean; // lean: thighs tilt forward of the pelvis, the flat-foot ankle term tips the pelvis back over the feet
       const bend=kneeBack?-Math.max(-kl,0):Math.max(kh,0),knee=bend*lf*Math.max(0,Math.sin(2*Math.PI*ph));
       tgt[hi]=clampA(H,hip,U(H));tgt[ki]=clampA(K,knee,U(K));tgt[ai]=clampA(A,-(hip+knee),U(A));tgt[yi]=0;tgt[ri]=0}})};
 const spd=(id,txt)=>{$('#'+id+'v').textContent=txt};
 $('#spd').oninput=e=>{speed=+e.target.value;spd('spd',speed.toFixed(2)+'×')};
-$('#stride').oninput=e=>spd('stride',e.target.value+'%');$('#lift').oninput=e=>spd('lift',e.target.value+'%');
+$('#stride').oninput=e=>spd('stride',e.target.value+'%');$('#lean').oninput=e=>spd('lean',e.target.value+'°');$('#lift').oninput=e=>spd('lift',e.target.value+'%');
 const setDps=v=>{maxDps=Math.max(5,+v||120);$('#dpsr').value=maxDps;spd('dps',Math.round(maxDps)+'°/s')};
 $('#dpsr').oninput=e=>{setDps(e.target.value);sv()};
 let lagNote='';
