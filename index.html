@@ -239,7 +239,8 @@ label.file:focus-within{outline:2px solid var(--pri);outline-offset:2px}
       <p class="note" id="walkNote"></p>
       <details>
         <summary>More options</summary>
-        <div class="row" role="group" aria-label="Which way the knee points"><span class="note" style="margin:0">Knee points</span><button data-kn="fwd" class="btn-pri">Forward</button><button data-kn="back">Backward</button></div>
+        <div class="row" role="group" aria-label="Walk direction"><span class="note" style="margin:0">Walk direction</span><button data-wd="-1" class="btn-pri">Forward</button><button data-wd="1">Backward</button></div>
+        <div class="row mt" role="group" aria-label="Which way the knee points"><span class="note" style="margin:0">Knee points</span><button data-kn="fwd" class="btn-pri">Forward</button><button data-kn="back">Backward</button></div>
         <label class="mt" style="display:block">Squat loop depth <input id="amp" type="number" min="1" max="15" step="0.5" value="5"> mm</label>
         <div class="sl"><label for="lift">Walk foot lift <output id="liftv">50%</output></label><input id="lift" type="range" min="0" max="100" step="5" value="50"></div>
         <div class="sl"><label for="dpsr">Servo speed limit <output id="dpsv">120°/s</output></label><input id="dpsr" type="range" min="20" max="400" step="10" value="120"></div>
@@ -339,7 +340,7 @@ const setDz=v=>{$('#dz').value=v;$('#dzv').textContent=(+v).toFixed(1)};
 // ---------- motion ----------
 const LEG={L:CORE,R:CORE.map(id=>'r_'+id)},SIDE={L:'Left',R:'Right',B:'Both'};
 const legAng=side=>LEG[side].map(id=>cur[id]||0);
-let kneeBack=false,speed=1,WALK_T=2,legSel='B';
+let kneeBack=false,speed=1,WALK_T=2,legSel='B',wd=-1; // wd: which half of the cycle lifts the foot. -1 steps forward on the real leg (+1 was walking backwards)
 const sides=()=>legSel==='B'?'LR':legSel;
 // which installed joints would leave their calibrated range for this squat solution? (limits come from YOUR calibration, not the model)
 function badJoints(q){const bad=[];
@@ -377,10 +378,11 @@ $('#bWalk').onclick=()=>{ if(routine&&routine.name==='walk'){stopRoutine();retur
   run('walk',t=>{const st=+$('#stride').value/100,lf=+$('#lift').value/100;
     for(const side of 'LR'){const [yi,hi,ki,ai,ri]=LEG[side];if(!sides().includes(side)){LEG[side].forEach(id=>tgt[id]=0);continue}const H=J(hi),K=J(ki),A=J(ai),ph=(t/WALK_T+(side==='R'?.5:0))%1,[hl,hh]=angLim(H,U(H)),[kl,kh]=angLim(K,U(K));
       const lean=+$('#lean').value,fwd=Math.min(hl,0)*st,back=Math.max(hh,0)*st,hip=(fwd+back)/2+(back-fwd)/2*Math.cos(2*Math.PI*ph)+lean; // lean back: the thighs swing back relative to the pelvis, so the pelvis ends up behind the feet
-      const bend=kneeBack?-Math.max(-kl,0):Math.max(kh,0),knee=bend*lf*Math.max(0,Math.sin(2*Math.PI*ph));
+      const bend=kneeBack?-Math.max(-kl,0):Math.max(kh,0),knee=bend*lf*Math.max(0,wd*Math.sin(2*Math.PI*ph));
       tgt[hi]=clampA(H,hip,U(H));tgt[ki]=clampA(K,knee,U(K));tgt[ai]=clampA(A,-(hip+knee),U(A));tgt[yi]=0;
-      const w=Math.sin(2*Math.PI*(t/WALK_T+.08)),R=J(ri); // side sway: ankle roll shifts the pelvis over the stance foot (stance leg +, lifted leg -), slightly ahead of the lift
+      const w=wd*Math.sin(2*Math.PI*(t/WALK_T+.08)),R=J(ri); // side sway: ankle roll shifts the pelvis over the stance foot (stance leg +, lifted leg -), slightly ahead of the lift
       tgt[ri]=clampA(R,(side==='L'?-1:1)*(+$('#sway').value)*w,U(R))}})};
+document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{wd=+b.dataset.wd;document.querySelectorAll('[data-wd]').forEach(x=>x.classList.toggle('btn-pri',x===b))});
 const spd=(id,txt)=>{$('#'+id+'v').textContent=txt};
 $('#spd').oninput=e=>{speed=+e.target.value;spd('spd',speed.toFixed(2)+'×')};
 $('#stride').oninput=e=>spd('stride',e.target.value+'%');$('#lean').oninput=e=>spd('lean',e.target.value+'°');$('#sway').oninput=e=>spd('sway',e.target.value+'°');$('#lift').oninput=e=>spd('lift',e.target.value+'%');
