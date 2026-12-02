@@ -16,6 +16,7 @@ const rows=sel=>p.locator(sel).count();
 // ---- control: modes, squat, release. Left leg ports 0-3 (hip, knee, ankle pitch, ankle roll); no hip yaw
 await pg('ctl');
 await p.click('[data-m=horn]');await tick(150);a.strictEqual(await last(),P(1500,1500,1500,1500));
+await p.click('[data-m=straight]');await tick(150);a.strictEqual(await last(),P(1500,1500,1500,1500));
 await p.click('[data-m=run]');await tick(150);a.strictEqual(await last(),P(1500,1500,1500,1500));
 await p.fill('#dz','8');await p.dispatchEvent('#dz','input');
 await until(P(1792,2001,1291,1500));

@@ -81,7 +81,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;
 .stage .note{color:var(--stageMut)}
 
 /* modes */
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media (max-width:520px){.modes{grid-template-columns:1fr}}
 .modes button{text-align:left;padding:10px 12px;border-radius:12px;display:flex;flex-direction:column;gap:2px;min-height:62px}
 .modes b{font-family:var(--disp);font-size:16px;font-weight:650}
@@ -218,6 +218,7 @@ label.file:focus-within{outline:2px solid var(--pri);outline-offset:2px}
       <div class="modes" id="modes">
         <button data-m="rel"><b>Released</b><small>No signal. Simulation only.</small></button>
         <button data-m="horn"><b>Horn mode</b><small>Every servo holds 90°.</small></button>
+        <button data-m="straight"><b>Straight</b><small>Every joint at your calibrated centre.</small></button>
         <button data-m="run"><b>Run</b><small>Servos follow the picture.</small></button>
       </div>
       <p class="note" id="modeNote"></p>
@@ -232,6 +233,7 @@ label.file:focus-within{outline:2px solid var(--pri);outline-offset:2px}
       <div class="sl"><label for="spd">Speed <output id="spdv">1.00×</output></label><input id="spd" type="range" min="0.25" max="2" step="0.05" value="1"></div>
       <div class="sl"><label for="stride">Step size <output id="stridev">25%</output></label><input id="stride" type="range" min="5" max="100" step="5" value="25"></div>
       <div class="sl"><label for="lean">Lean back <output id="leanv">6°</output></label><input id="lean" type="range" min="0" max="20" step="1" value="6"></div>
+      <div class="sl"><label for="sway">Side sway <output id="swayv">4°</output></label><input id="sway" type="range" min="-10" max="10" step="1" value="4"></div>
       <p class="note" id="mmsg"></p>
       <p class="note" id="dzmax"></p>
       <p class="note" id="walkNote"></p>
@@ -374,12 +376,14 @@ $('#bWalk').onclick=()=>{ if(routine&&routine.name==='walk'){stopRoutine();retur
   stopRoutine();stand();
   run('walk',t=>{const st=+$('#stride').value/100,lf=+$('#lift').value/100;
     for(const side of 'LR'){const [yi,hi,ki,ai,ri]=LEG[side];if(!sides().includes(side)){LEG[side].forEach(id=>tgt[id]=0);continue}const H=J(hi),K=J(ki),A=J(ai),ph=(t/WALK_T+(side==='R'?.5:0))%1,[hl,hh]=angLim(H,U(H)),[kl,kh]=angLim(K,U(K));
-      const lean=+$('#lean').value,fwd=Math.min(hl,0)*st,back=Math.max(hh,0)*st,hip=(fwd+back)/2+(back-fwd)/2*Math.cos(2*Math.PI*ph)-lean; // lean: thighs tilt forward of the pelvis, the flat-foot ankle term tips the pelvis back over the feet
+      const lean=+$('#lean').value,fwd=Math.min(hl,0)*st,back=Math.max(hh,0)*st,hip=(fwd+back)/2+(back-fwd)/2*Math.cos(2*Math.PI*ph)+lean; // lean back: the thighs swing back relative to the pelvis, so the pelvis ends up behind the feet
       const bend=kneeBack?-Math.max(-kl,0):Math.max(kh,0),knee=bend*lf*Math.max(0,Math.sin(2*Math.PI*ph));
-      tgt[hi]=clampA(H,hip,U(H));tgt[ki]=clampA(K,knee,U(K));tgt[ai]=clampA(A,-(hip+knee),U(A));tgt[yi]=0;tgt[ri]=0}})};
+      tgt[hi]=clampA(H,hip,U(H));tgt[ki]=clampA(K,knee,U(K));tgt[ai]=clampA(A,-(hip+knee),U(A));tgt[yi]=0;
+      const w=Math.sin(2*Math.PI*(t/WALK_T+.08)),R=J(ri); // side sway: ankle roll shifts the pelvis over the stance foot (stance leg +, lifted leg -), slightly ahead of the lift
+      tgt[ri]=clampA(R,(side==='L'?-1:1)*(+$('#sway').value)*w,U(R))}})};
 const spd=(id,txt)=>{$('#'+id+'v').textContent=txt};
 $('#spd').oninput=e=>{speed=+e.target.value;spd('spd',speed.toFixed(2)+'×')};
-$('#stride').oninput=e=>spd('stride',e.target.value+'%');$('#lean').oninput=e=>spd('lean',e.target.value+'°');$('#lift').oninput=e=>spd('lift',e.target.value+'%');
+$('#stride').oninput=e=>spd('stride',e.target.value+'%');$('#lean').oninput=e=>spd('lean',e.target.value+'°');$('#sway').oninput=e=>spd('sway',e.target.value+'°');$('#lift').oninput=e=>spd('lift',e.target.value+'%');
 const setDps=v=>{maxDps=Math.max(5,+v||120);$('#dpsr').value=maxDps;spd('dps',Math.round(maxDps)+'°/s')};
 $('#dpsr').oninput=e=>{setDps(e.target.value);sv()};
 let lagNote='';
@@ -417,6 +421,7 @@ function send(f){if(!ready||txBusy)return;txBusy=true;txN++;log(f,'>');writer.wr
 function frame(){ // position in the frame = channel; 0 = released. Only installed joints are ever driven.
   const f=new Array(16).fill(0),on=joints.filter(j=>j.on); // always all 16 channels, so a channel nobody uses any more is released
   if(mode==='horn')on.forEach(j=>f[j.ch]=1500);
+  else if(mode==='straight')on.forEach(j=>f[j.ch]=1500+j.trim);
   else if(mode==='cal'){if(wz)wz.done.forEach(id=>{const j=J(id);if(j&&j.on)f[j.ch]=1500+j.trim}); // finished joints hold their centre
     if(calJ)f[calJ.ch]=Math.round(calOut)}
   else if(mode==='run')on.forEach(j=>f[j.ch]=toUs(j,cur[j.id]||0,U(j)));
@@ -426,11 +431,12 @@ function frame(){ // position in the frame = channel; 0 = released. Only install
 // ---------- modes ----------
 const NOTE={rel:'Servos are released. The picture is a pure simulation.',
   horn:'Every servo holds 90° (1500 µs). Fit the horns with each joint straight: legs straight, arms hanging down.',
+  straight:'Every servo holds its calibrated centre, so the leg stands straight. Use Horn mode when fitting horns, this one after calibrating.',
   run:'Servos move to neutral now, then follow the picture. Sliders and motions move the real leg.',cal:''};
 function setMode(m){
   if(wz&&m!=='cal')wzHide();
   mode=m;if(m!=='cal')calJ=null;
-  if(m==='horn'||m==='run'){stopRoutine();joints.forEach(j=>cur[j.id]=tgt[j.id]=0);setDz(0)} // start from neutral, never jump
+  if(m==='horn'||m==='straight'||m==='run'){stopRoutine();joints.forEach(j=>cur[j.id]=tgt[j.id]=0);setDz(0)} // start from neutral, never jump
   document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m)});
   $('#modeNote').textContent=m==='cal'?(calJ?'Calibrating '+calJ.name+': only that servo is driven.':'Guided calibration is running.'):NOTE[m];
 }
@@ -615,7 +621,7 @@ let page='dash';
 function showPage(p){page=p;if(typeof alertMsg==='function')alertMsg('');document.querySelectorAll('[data-page]').forEach(e=>e.classList.toggle('pg-off',e.dataset.page!==p));
   document.querySelectorAll('#nav [data-p]').forEach(b=>{if(b.dataset.p===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 document.querySelectorAll('#nav [data-p]').forEach(b=>b.onclick=()=>showPage(b.dataset.p));
-const MODES={rel:'Released',horn:'Horn (90°)',run:'Run',cal:'Calibrating'};
+const MODES={rel:'Released',horn:'Horn (90°)',straight:'Straight',run:'Run',cal:'Calibrating'};
 function dash(){
   if(page!=='dash')return;
   const age=lastSend?((performance.now()-lastSend)/1000).toFixed(1)+' s ago':'no frame yet';
