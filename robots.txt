@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://microwrestler.vercel.app/sitemap.xml

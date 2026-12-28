@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Microwrestler bench</title>
+<link rel="canonical" href="https://microwrestler.vercel.app/">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Microwrestler bench">
+<meta property="og:description" content="Drive and simulate a micro wrestling robot leg over Web Serial.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://microwrestler.vercel.app/">
+<meta property="og:image" content="https://microwrestler.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Drive and simulate a micro wrestling robot leg over Web Serial.">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -649,5 +657,6 @@ setInterval(()=>{
 if(!('serial' in navigator)){$('#noserial').hidden=false;$('#btnConn').disabled=true}
 renderJoints();setMode('rel');
 </script>
+<p id="legal" style="margin:0;padding:12px 16px;text-align:center;font:13px/2 system-ui,sans-serif;position:relative"><a href="/privacy.html" style="color:inherit;margin:0 10px">Privacy</a><a href="/terms.html" style="color:inherit;margin:0 10px">Terms</a><a href="mailto:osoazulengineering@gmail.com" style="color:inherit;margin:0 10px">Contact</a></p>
 </body>
 </html>
